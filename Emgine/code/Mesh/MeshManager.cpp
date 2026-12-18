@@ -55,7 +55,6 @@ Mesh* MeshManager::LoadMesh(std::string objPath, std::string name, Mesh* mesh)
 			meshLoader->FbxParser(objPath, mesh);
 			mesh->InitialiseMesh();
 			return mesh;
-			//return mesh;
 		} 
 	}
 	

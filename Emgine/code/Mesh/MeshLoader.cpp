@@ -11,6 +11,7 @@
 #include <gl/GL.h>
 using namespace std;
 
+
 // do breakpoints
 int n;
 MeshLoader::MeshLoader()
@@ -66,7 +67,10 @@ bool MeshLoader::ObjParser(std::string fileName, Mesh* INmesh)
 		{
 			std::vector<VertRef> ref;
 
-
+			if (mesh.name == "Cube")
+			{
+				int t = 0;
+			}
 			Face face;
 			int vertexIndex = 0;
 			std::string newFace;
@@ -317,8 +321,6 @@ bool MeshLoader::BinParser(std::string bineFileName, Mesh* mesh)
 	}
 
 
-
-
 	mesh->InitialiseMesh();
 	return false;
 }
@@ -458,6 +460,8 @@ bool MeshLoader::FbxParser(std::string fileName, Mesh* mesh)
 	return true;
 }
 
+
+
 void MeshLoader::FbxInit(FbxManager*& pManager, FbxScene*& pScene)
 {
 	pManager = FbxManager::Create();
@@ -469,8 +473,6 @@ void MeshLoader::FbxInit(FbxManager*& pManager, FbxScene*& pScene)
 	}
 	else FBXSDK_printf("AutoDesk FBX SDK version %s\n", pManager->GetVersion());
 	
-	
-
 	FbxIOSettings* ios = FbxIOSettings::Create(pManager, IOSROOT);
 	pManager->SetIOSettings(ios);
 
@@ -479,7 +481,6 @@ void MeshLoader::FbxInit(FbxManager*& pManager, FbxScene*& pScene)
 
 	pScene = FbxScene::Create(pManager, "My Scene");
 
-	
 	if (!pScene)
 	{
 		FBXSDK_printf("Error: Unable to create FBX scene \n");
@@ -492,107 +493,77 @@ void MeshLoader::GetNormal(FbxNode* pNode, Mesh* myMesh)
 	if (!pNode)
 		return;
 
-	//get mesh
+
 	FbxMesh* lMesh = pNode->GetMesh();
 	if (lMesh)
 	{
-		//print mesh node name
+
 		printf("current mesh node: %s\n", pNode->GetName());
 
-		//get the normal element
+
 		FbxGeometryElementNormal* lNormalElement = lMesh->GetElementNormal();
 		FbxVector4 lNormal;
 		
+		
+
 		if (lNormalElement)
 		{
-			//mapping mode is by control points. The mesh should be smooth and soft.
-			//we can get normals by retrieving each control point
+
 			if (lNormalElement->GetMappingMode() == FbxGeometryElement::eByControlPoint)
 			{
-				//Let's get normals of each vertex, since the mapping mode of normal element is by control point
+
 				for (int lVertexIndex = 0; lVertexIndex < lMesh->GetControlPointsCount(); lVertexIndex++)
 				{
 					int lNormalIndex = 0;
-					//reference mode is direct, the normal index is same as vertex index.
-					//get normals by the index of control vertex
+
 					if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eDirect)
 						lNormalIndex = lVertexIndex;
 
-					//reference mode is index-to-direct, get normals by the index-to-direct
+
 					if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eIndexToDirect)
 						lNormalIndex = lNormalElement->GetIndexArray().GetAt(lVertexIndex);
 
-					//Got normals of each vertex.
 					lNormal = lNormalElement->GetDirectArray().GetAt(lNormalIndex);
 					printf("normals for vertex[%d]: %f %f %f %f \n", lVertexIndex, lNormal[0], lNormal[1], lNormal[2], lNormal[3]);
-					
+
 					myMesh->normals.push_back(glm::vec3(lNormal.mData[0], lNormal.mData[1], lNormal.mData[2]));
 
-					for (int ln = 0; ln < 3; ln++)
-					{
-						myMesh->data.push_back(lNormal.mData[ln]);
-					}
-					
-					
-					
-					//add your custom code here, to output normals or get them into a list, such as KArrayTemplate<KFbxVector4>
-					//. . .
-				}//end for lVertexIndex
-			}//end eBY_CONTROL_POINT
-			//mapping mode is by polygon-vertex.
-			//we can get normals by retrieving polygon-vertex.
+				}
+			}
 			else if (lNormalElement->GetMappingMode() == FbxGeometryElement::eByPolygonVertex)
 			{
 				int lIndexByPolygonVertex = 0;
 				int PolygonCount = lMesh->GetPolygonCount();
-				//Let's get normals of each polygon, since the mapping mode of normal element is by polygon-vertex.
-				for (int lPolygonIndex = 0; lPolygonIndex < lMesh->GetPolygonCount(); lPolygonIndex++)
+
+				for (int lPolygonIndex = 0; lPolygonIndex < PolygonCount; lPolygonIndex++)
 				{
-					//get polygon size, you know how many vertices in current polygon.
+
 					int lPolygonSize = lMesh->GetPolygonSize(lPolygonIndex);
-					//retrieve each vertex of current polygon.
-					for (int i = 0; i < lPolygonSize; i++)
-					{
-						int lNormalIndex = 0;
-						//reference mode is direct, the normal index is same as lIndexByPolygonVertex.
-						if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eDirect)
-							lNormalIndex = lIndexByPolygonVertex;
 
-						//reference mode is index-to-direct, get normals by the index-to-direct
-						if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eIndexToDirect)
-							lNormalIndex = lNormalElement->GetIndexArray().GetAt(lIndexByPolygonVertex);
+					int lNormalIndex = 0;
 
-						//Got normals of each polygon-vertex.
-						lNormal = lNormalElement->GetDirectArray().GetAt(lNormalIndex);
-						printf("normals for polygon[%d]vertex[%d]: %f %f %f %f \n",
-							lPolygonIndex, i, lNormal[0], lNormal[1], lNormal[2], lNormal[3]);
+					if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eDirect)
+						lNormalIndex = lIndexByPolygonVertex;
+
+					
+					if (lNormalElement->GetReferenceMode() == FbxGeometryElement::eIndexToDirect)
+						lNormalIndex = lNormalElement->GetIndexArray().GetAt(lIndexByPolygonVertex);
+
+
+					lNormal = lNormalElement->GetDirectArray().GetAt(lNormalIndex);
 
 						myMesh->normals.push_back(glm::vec3(lNormal.mData[0], lNormal.mData[1], lNormal.mData[2]));
-						for (int ln = 0; ln < 3; ln++)
-						{
-							myMesh->data.push_back(lNormal.mData[ln]);
-						}
-						
-						
-						//add your custom code here, to output normals or get them into a list, such as KArrayTemplate<KFbxVector4>
-						//. . .
-
-						lIndexByPolygonVertex++;
-					}//end for i //lPolygonSize
-				}//end for lPolygonIndex //PolygonCount
-
-			}//end eBY_POLYGON_VERTEX
-		}//end if lNormalElement
-
-		for (int b = 0; b < 3; b++)
-		{
-			myMesh->data.push_back(lNormal.mData[b]);
-		}
-	}//end if lMesh
-
 	
+					lIndexByPolygonVertex++;
+				}
 
-	//recursively traverse each node in the scene
+			}
+		}
+
+		
+		return;
+	}
+	
 	int i, lCount = pNode->GetChildCount();
 	for (i = 0; i < lCount; i++)
 	{
@@ -603,62 +574,54 @@ void MeshLoader::GetNormal(FbxNode* pNode, Mesh* myMesh)
 
 void MeshLoader::GetUv(FbxNode* pNode, Mesh* myMesh, FbxMesh* pMesh)
 {
-	//get all UV set names
+
 	FbxStringList lUVSetNameList;
 	pMesh->GetUVSetNames(lUVSetNameList);
 	FbxVector2 lUVValue;
-	//iterating over all uv sets
+
 	for (int lUVSetIndex = 0; lUVSetIndex < lUVSetNameList.GetCount(); lUVSetIndex++)
 	{
-		//get lUVSetIndex-th uv set
+	
 		const char* lUVSetName = lUVSetNameList.GetStringAt(lUVSetIndex);
 		const FbxGeometryElementUV* lUVElement = pMesh->GetElementUV(lUVSetName);
 
 		if (!lUVElement)
 			continue;
 
-		// only support mapping mode eBY_POLYGON_VERTEX and eBY_CONTROL_POINT
+		
 		if (lUVElement->GetMappingMode() != FbxGeometryElement::eByPolygonVertex &&
 			lUVElement->GetMappingMode() != FbxGeometryElement::eByControlPoint)
 			return;
 
-		//direct array, where holds the actual uv data
+
 		const int lDataCount = lUVElement->GetDirectArray().GetCount();
 
-		//index array, where holds the index referenced to the uv data
+		
 		const bool lUseIndex = lUVElement->GetReferenceMode() != FbxGeometryElement::eDirect;
 		const int lIndexCount = (lUseIndex) ? lUVElement->GetIndexArray().GetCount() : 0;
 
-		//iterating through the data by polygon
+
 		const int lPolyCount = pMesh->GetPolygonCount();
 
 		if (lUVElement->GetMappingMode() == FbxGeometryElement::eByControlPoint)
 		{
 			for (int lPolyIndex = 0; lPolyIndex < lPolyCount; ++lPolyIndex)
 			{
-				// build the max index array that we need to pass into MakePoly
+				
 				const int lPolySize = pMesh->GetPolygonSize(lPolyIndex);
 				for (int lVertIndex = 0; lVertIndex < lPolySize; ++lVertIndex)
 				{
 					
 
-					//FbxGeometryElementNormal* lNormalElement = pMesh->GetElementNormal();
-
-					//get the index of the current vertex in control points array
+					
 					int lPolyVertIndex = pMesh->GetPolygonVertex(lPolyIndex, lVertIndex);
 
-					//the UV index depends on the reference mode
+				
 					int lUVIndex = lUseIndex ? lUVElement->GetIndexArray().GetAt(lPolyVertIndex) : lPolyVertIndex;
 
 					lUVValue = lUVElement->GetDirectArray().GetAt(lUVIndex);
 					myMesh->uvs.push_back(glm::vec2(lUVValue.mData[0], lUVValue.mData[1]));
-					for (int b = 0; b < 2; b++)
-					{
-						myMesh->data.push_back(lUVValue.mData[b]);
-					}
-					//User TODO:
-					//Print out the value of UV(lUVValue) or log it to a file
-					//myMesh->data.push_back(lUVValue.mData[lVertIndex]);
+					
 				}
 			}
 		}
@@ -667,8 +630,11 @@ void MeshLoader::GetUv(FbxNode* pNode, Mesh* myMesh, FbxMesh* pMesh)
 			int lPolyIndexCounter = 0;
 			for (int lPolyIndex = 0; lPolyIndex < lPolyCount; ++lPolyIndex)
 			{
-				// build the max index array that we need to pass into MakePoly
+				
 				const int lPolySize = pMesh->GetPolygonSize(lPolyIndex);
+
+				
+
 				for (int lVertIndex = 0; lVertIndex < lPolySize; ++lVertIndex)
 				{
 					if (lPolyIndexCounter < lIndexCount)
@@ -676,34 +642,19 @@ void MeshLoader::GetUv(FbxNode* pNode, Mesh* myMesh, FbxMesh* pMesh)
 						
 						
 
-						//the UV index depends on the reference mode
+						
 						int lUVIndex = lUseIndex ? lUVElement->GetIndexArray().GetAt(lPolyIndexCounter) : lPolyIndexCounter;
 
 						lUVValue = lUVElement->GetDirectArray().GetAt(lUVIndex);
 
-						//User TODO:
-						//Print out the value of UV(lUVValue) or log it to a file
 						myMesh->uvs.push_back(glm::vec2(lUVValue.mData[0], lUVValue.mData[1]));
-						for (int b = 0; b < 2; b++)
-						{
-							myMesh->data.push_back(lUVValue.mData[b]);
-						}
-						//myMesh->data.push_back();
+						
 						lPolyIndexCounter++;
 					}
 				}
 			}
 		}
 	}
-}
-
-void MeshLoader::SaveUvInfo(FbxNode* pNode, Mesh* myMesh, FbxMesh* pMesh)
-{
-}
-
-void MeshLoader::GetBinormal(FbxNode* pNode, Mesh* myMesh)
-{
-	FbxMesh* pMesh = pNode->GetMesh();
 }
 
 void MeshLoader::GetTangent(FbxNode* pNode, Mesh* myMesh)
@@ -720,33 +671,45 @@ void MeshLoader::GetTangent(FbxNode* pNode, Mesh* myMesh)
 			int index = face.positionIndices[e];
 			Vertex& v = vertices[e];
 
-			if (index != -1)
+			if (index != -1 && index != 0)
 			{
 				v.position = myMesh->position[index - 1];
 
 			}
 
-			
+			if (index == 0)
+			{
+				v.position = myMesh->position[index];
+			}
 
 			index = face.normalIndices[e];
 
-			if (index != -1)
+			if (index != -1 && index != 0)
 			{
-				v.normal = myMesh->normals[index - 1];
+				v.normal = myMesh->normals[index - 2];
 
 
 
 			}
-		
+			if (index == 0)
+			{
+				v.position = myMesh->position[index];
+			}
 
 			index = face.uvIndices[e];
 
-			if (index != -1)
+			if (index != -1 && index != 0)
 			{
 
 				v.uv = myMesh->uvs[index - 1];
 
 			}
+			if (index == 0)
+			{
+				v.position =  myMesh->position[index];
+			}
+
+
 
 		}
 		// calculate tangents
@@ -760,27 +723,27 @@ void MeshLoader::GetTangent(FbxNode* pNode, Mesh* myMesh)
 			Vertex& v = vertices[e];
 
 
-			//myMesh->data.push_back(v.position.x); // Important
-			//myMesh->data.push_back(v.position.y);
-			//myMesh->data.push_back(v.position.z);
+			myMesh->data.push_back(v.position.x); // Important
+			myMesh->data.push_back(v.position.y);
+			myMesh->data.push_back(v.position.z);
 
 
-			//myMesh->data.push_back(v.normal.x);
-			//myMesh->data.push_back(v.normal.y);
-			//myMesh->data.push_back(v.normal.z);
+			myMesh->data.push_back(v.normal.x);
+			myMesh->data.push_back(v.normal.y);
+			myMesh->data.push_back(v.normal.z);
 
 
-			//myMesh->data.push_back(v.uv.x);
-			//myMesh->data.push_back(v.uv.y);
+			myMesh->data.push_back(v.uv.x);
+			myMesh->data.push_back(v.uv.y);
 
 
-			//myMesh->data.push_back(v.tangent.x);
-			//myMesh->data.push_back(v.tangent.y);
-			//myMesh->data.push_back(v.tangent.z);
+			myMesh->data.push_back(v.tangent.x);
+			myMesh->data.push_back(v.tangent.y);
+			myMesh->data.push_back(v.tangent.z);
 
-			//myMesh->data.push_back(v.binormal.x);
-			//myMesh->data.push_back(v.binormal.y);
-			//myMesh->data.push_back(v.binormal.z); // Important
+			myMesh->data.push_back(v.binormal.x);
+			myMesh->data.push_back(v.binormal.y);
+			myMesh->data.push_back(v.binormal.z); // Important
 			
 
 		}
@@ -791,68 +754,60 @@ void MeshLoader::GetTangent(FbxNode* pNode, Mesh* myMesh)
 
 void MeshLoader::GetFaces(FbxNode* pNode, Mesh* myMesh, FbxMesh* mesh)
 {
-	
+	std::vector<int> TotalvertexIndices;
 	Face face;
 	int b = 0;
-	int bf = 0;
-	std::string indice1 = "";
-	std::string total = "";
+
 	if (mesh != NULL) {
 		int polygonCount = mesh->GetPolygonCount();
 		std::cout << "Mesh: " << pNode->GetName() << " has " << polygonCount << " polygons.\n";
-
+		int polygonSize = 0;
 		for (int i = 0; i < polygonCount; i++) {
-			int polygonSize = mesh->GetPolygonSize(i);
+			polygonSize = mesh->GetPolygonSize(i);
 			std::vector<int> vertexIndices;
-
+			
+		
 			for (int j = 0; j < polygonSize; j++) {
 				int vertexIndex = mesh->GetPolygonVertex(i, j);
 				vertexIndices.push_back(vertexIndex);
+				TotalvertexIndices.push_back(vertexIndex);
 
-				
-			}
 
-			//
-			
-			
-			// Output face vertex indices
-			std::cout << "Face " << i << ": ";
-			//Face face = {}
-			int c = 0;
-			for (int idx : vertexIndices) {
-				std::cout << idx << " ";
-				// Work on this more
-				
-				
-				
-				
 			}
-			total = "";
-			for (int k = 0; k <= 3; k++) // remove all the zeroes and fill it in with a different indice value
+	
+		}
+		int countIndexes = 0;
+		for (int i = 0; i < polygonCount; i++)
+		{
+			std::string newFace;
+
+			if (TotalvertexIndices.at(countIndexes) == 0)
 			{
-
-				indice1 = to_string(vertexIndices[k]);
-				if (indice1 == "0")
-				{
-					k++;
-					indice1 = to_string(vertexIndices[k]);
-				}
-				total += indice1 + '/';
+				countIndexes++;
 			}
 
 
-			//face.normalIndices =
-			ParseFaceIndices(total, face, b);
+			int firstIndice = TotalvertexIndices.at(countIndexes);
+			countIndexes++;
+			int secondIndice = TotalvertexIndices.at(countIndexes);
+			countIndexes++;
+			int thirdIndice = TotalvertexIndices.at(countIndexes);
+			countIndexes++;
+
+
+
+ 			newFace = to_string(firstIndice) + "/" + to_string(secondIndice) + "/" + to_string(thirdIndice);
+			ParseFaceIndices(newFace, face, b);
 			b++;
+
+
 			if (b == 3)
 			{
-				myMesh->faces.push_back(face);
+  				myMesh->faces.push_back(face);
 				b = 0;
 			}
-			
-			
-			std::cout << "\n";
 		}
+		
 		
 	}
 	
@@ -868,7 +823,6 @@ bool MeshLoader::GetFBXInfo(FbxNode* pNode, Mesh* myMesh)
 
 	for (int e = 0; e < 3; e++)
 	{
-		//int index = face.positionIndices[e];
 		Vertex& v = vertices[e];
 
 	}
@@ -883,29 +837,15 @@ bool MeshLoader::GetFBXInfo(FbxNode* pNode, Mesh* myMesh)
 			for (int j = 0; j < numbVerts; j++)
 			{
 				FbxVector4 vert = mesh->GetControlPointAt(j);
-				//FbxVector2 vert2 = mesh->GetNormals();
-				int* fbx_triangle_vertices = mesh->GetPolygonVertices();
-				//FbxGeometryElementNormal* normalElement = mesh->GetElementNormal();
 
-				
-				myMesh->data.push_back((float)vert.mData[0]);
-				myMesh->data.push_back((float)vert.mData[1]);
-				myMesh->data.push_back((float)vert.mData[2]);
-				/*myMesh->data.push_back((float)vert.mData[1]);
-				myMesh->data.push_back((float)vert.mData[2]);*/
+				int* fbx_triangle_vertices = mesh->GetPolygonVertices();
 
 				myMesh->position.push_back(glm::vec3(vert.mData[0], vert.mData[1], vert.mData[2]));
-				
-				
-				
-				// etc, remember to push it to the mesh->data
-
 
 
 			}
 
 			GetNormal(pNode, myMesh);
-			//SmoothingNormal(SdkManager, pNode, false, false);
 			GetUv(pNode, myMesh, mesh);
 
 			GetFaces(pNode, myMesh, mesh);
@@ -926,22 +866,8 @@ bool MeshLoader::GetFBXInfo(FbxNode* pNode, Mesh* myMesh)
 			
 	}
 
-	
-	
 	this->ignore = true;
-	//ObjParser(myMesh->name, myMesh);
 	return true;
-}
-
-void MeshLoader::GetFbxMesh(FbxNode* node, std::vector<Mesh>& meshes)
-{
-	//assert(node);
-
-	////if (FbxMesh * fbx_mesh)
-
-	//FbxGeometryConverter gc{ SdkManager };
-
-	//Mesh m;
 }
 
 bool MeshLoader::ReadObjToBinary(std::string objPath, std::ifstream& objReadFile, Mesh* mesh) // read
